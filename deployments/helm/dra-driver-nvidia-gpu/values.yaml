@@ -362,7 +362,7 @@ kubeletPlugin:
       securityContext:
         privileged: true
       resources: {}
-      # Additional host mounts for NixOS driver-store paths.
+      # Additional host mounts for driver files and libraries.
       extraVolumeMounts: []
       # Port running a gRPC health service checked by a livenessProbe.
       # Set to a negative value to disable the service and the probe.
@@ -375,7 +375,7 @@ kubeletPlugin:
       securityContext:
         privileged: true
       resources: {}
-      # Additional host mounts for NixOS driver-store paths.
+      # Additional host mounts for driver files and libraries.
       extraVolumeMounts: []
       # Port running a gRPC health service checked by a livenessProbe.
       # Set to a negative value to disable the service and the probe.
