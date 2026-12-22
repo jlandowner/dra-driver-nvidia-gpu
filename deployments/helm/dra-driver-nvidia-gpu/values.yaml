@@ -341,7 +341,7 @@ kubeletPlugin:
       maxUnavailable: "100%"
   podAnnotations: {}
   podSecurityContext: {}
-  # Additional Pod volumes. Mount them via containers.init.extraVolumeMounts.
+  # Additional Pod volumes. Mount them via the relevant container's extraVolumeMounts.
   extraVolumes: []
   nodeSelector: {}
   tolerations:
