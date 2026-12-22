@@ -35,8 +35,8 @@ emit_common_err () {
 validate_and_exit_on_success () {
     echo -n "$(date -u +"%Y-%m-%dT%H:%M:%SZ")  /driver-root (${NVIDIA_DRIVER_ROOT} on host): "
 
-    # /run/current-system/sw/bin is NixOS's current system profile. Follow
-    # symlinks so the nvidia-smi link resolves to its target in the store.
+    # Follow symlinks so a mounted executable can resolve into a separately
+    # mounted host path.
     # Search specific set of directories (not recursively: not required, and
     # /driver-root may be a big tree). Limit to first result (multiple results
     # are a bit of a pathological state, but continue with validation logic).
@@ -45,7 +45,6 @@ validate_and_exit_on_success () {
 
     NV_PATH=$( \
         find -L \
-            /run/current-system/sw/bin \
             /driver-root/opt/bin \
             /driver-root/usr/bin \
             /driver-root/usr/sbin \
