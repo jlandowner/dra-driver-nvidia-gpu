@@ -216,6 +216,9 @@ spec:
           mountPath: /alt-proc-devices
           readOnly: true
         {{- end }}
+        {{- with .Values.kubeletPlugin.containers.computeDomains.extraVolumeMounts }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
       {{- end }}
       {{- if .Values.resources.gpus.enabled }}
       - name: gpus
@@ -360,6 +363,9 @@ spec:
         - name: procfs
           mountPath: /proc/
           mountPropagation: Bidirectional
+        {{- with .Values.kubeletPlugin.containers.gpus.extraVolumeMounts }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
         {{- end }}
       {{- end }}
       volumes:
