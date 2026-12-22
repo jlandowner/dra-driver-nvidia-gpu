@@ -171,6 +171,8 @@ Deployed as a DaemonSet on GPU nodes when either resource plugin is enabled.
 | `kubeletPlugin.priorityClassName` | `system-node-critical` | Priority class for kubelet plugin pods. |
 | `kubeletPlugin.kubeletRegistrarDirectoryPath` | `/var/lib/kubelet/plugins_registry` | Host path to the kubelet plugin registry directory. |
 | `kubeletPlugin.kubeletPluginsDirectoryPath` | `/var/lib/kubelet/plugins` | Host path to the kubelet plugins directory. |
+| `kubeletPlugin.extraVolumes` | `[]` | Additional volumes in the kubelet-plugin Pod. Mount them via `kubeletPlugin.containers.init.extraVolumeMounts`. |
+| `kubeletPlugin.containers.init.extraVolumeMounts` | `[]` | Additional mounts for the driver-validation init container. Use read-only mounts for host paths. |
 | `kubeletPlugin.metrics.enabled` | `true` | Expose Prometheus metrics from plugin containers. |
 | `kubeletPlugin.metrics.gpuHttpEndpoint` | `:8080` | Metrics endpoint for the GPU plugin container. |
 | `kubeletPlugin.metrics.computeDomainHttpEndpoint` | `:8081` | Metrics endpoint for the ComputeDomain plugin container. |
@@ -180,6 +182,32 @@ Deployed as a DaemonSet on GPU nodes when either resource plugin is enabled.
 | `kubeletPlugin.networkPolicy.enabled` | `false` | Create a NetworkPolicy for kubelet plugin pods. |
 
 The DaemonSet tolerates `nvidia.com/gpu` taints (`NoSchedule`) and requires nodes to match one of several GPU presence labels (NVIDIA GPU Operator or Node Feature Discovery). GPU and ComputeDomain plugin containers run as privileged by default. An init container prepares plugin directories before the main containers start. Additional `kubeletPlugin.*` values set per-container environment variables, resource limits, and scheduling constraints.
+
+For NixOS, mount the current system and store into the init container so the NixOS `nvidia-smi` symlink and its ELF interpreter resolve at their host paths:
+
+```yaml
+kubeletPlugin:
+  extraVolumes:
+  - name: nixos-current-system
+    hostPath:
+      path: /run/current-system
+      type: Directory
+  - name: nix-store
+    hostPath:
+      path: /nix/store
+      type: Directory
+  containers:
+    init:
+      extraVolumeMounts:
+      - name: nixos-current-system
+        mountPath: /run/current-system
+        readOnly: true
+      - name: nix-store
+        mountPath: /nix/store
+        readOnly: true
+```
+
+These mounts are scoped to the init container. Keep `nvidiaDriverRoot` configured as usual so the main kubelet plugin can load NVML.
 
 ## Service accounts
 
