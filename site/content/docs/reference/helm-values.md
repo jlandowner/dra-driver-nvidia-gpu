@@ -236,6 +236,7 @@ kubeletPlugin:
 ```
 
 Mount the library and its symlink target into each plugin container that loads NVML. The Nix store mount is needed in the init container for the executable and its interpreter, and in plugin containers for symlinked driver libraries.
+
 ## Service accounts
 
 | Value | Default | Description |
