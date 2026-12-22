@@ -64,7 +64,6 @@ validate_and_exit_on_success () {
             /driver-root/usr/lib/x86_64-linux-gnu \
             /driver-root/usr/lib/aarch64-linux-gnu \
             /driver-root/lib64 \
-            /driver-root/lib \
             /driver-root/lib/x86_64-linux-gnu \
             /driver-root/lib/aarch64-linux-gnu \
         -maxdepth 1 -type f -name "libnvidia-ml.so.1" 2> /dev/null | head -n1
