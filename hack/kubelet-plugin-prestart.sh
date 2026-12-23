@@ -35,6 +35,8 @@ emit_common_err () {
 validate_and_exit_on_success () {
     echo -n "$(date -u +"%Y-%m-%dT%H:%M:%SZ")  /driver-root (${NVIDIA_DRIVER_ROOT} on host): "
 
+    # Follow symlinks so a mounted executable can resolve into a separately
+    # mounted host path.
     # Search specific set of directories (not recursively: not required, and
     # /driver-root may be a big tree). Limit to first result (multiple results
     # are a bit of a pathological state, but continue with validation logic).
@@ -42,7 +44,7 @@ validate_and_exit_on_success () {
     # found".
 
     NV_PATH=$( \
-        find \
+        find -L \
             /driver-root/opt/bin \
             /driver-root/usr/bin \
             /driver-root/usr/sbin \

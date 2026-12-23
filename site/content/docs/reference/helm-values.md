@@ -171,6 +171,10 @@ Deployed as a DaemonSet on GPU nodes when either resource plugin is enabled.
 | `kubeletPlugin.priorityClassName` | `system-node-critical` | Priority class for kubelet plugin pods. |
 | `kubeletPlugin.kubeletRegistrarDirectoryPath` | `/var/lib/kubelet/plugins_registry` | Host path to the kubelet plugin registry directory. |
 | `kubeletPlugin.kubeletPluginsDirectoryPath` | `/var/lib/kubelet/plugins` | Host path to the kubelet plugins directory. |
+| `kubeletPlugin.extraVolumes` | `[]` | Additional volumes in the kubelet-plugin Pod. Mount them via a container's `extraVolumeMounts` value. |
+| `kubeletPlugin.containers.init.extraVolumeMounts` | `[]` | Additional mounts for the driver-validation init container. Use read-only mounts for host paths. |
+| `kubeletPlugin.containers.computeDomains.extraVolumeMounts` | `[]` | Additional mounts for the ComputeDomain plugin container. Use read-only mounts for host paths. |
+| `kubeletPlugin.containers.gpus.extraVolumeMounts` | `[]` | Additional mounts for the GPU plugin container. Use read-only mounts for host paths. |
 | `kubeletPlugin.metrics.enabled` | `true` | Expose Prometheus metrics from plugin containers. |
 | `kubeletPlugin.metrics.gpuHttpEndpoint` | `:8080` | Metrics endpoint for the GPU plugin container. |
 | `kubeletPlugin.metrics.computeDomainHttpEndpoint` | `:8081` | Metrics endpoint for the ComputeDomain plugin container. |
@@ -180,6 +184,58 @@ Deployed as a DaemonSet on GPU nodes when either resource plugin is enabled.
 | `kubeletPlugin.networkPolicy.enabled` | `false` | Create a NetworkPolicy for kubelet plugin pods. |
 
 The DaemonSet tolerates `nvidia.com/gpu` taints (`NoSchedule`) and requires nodes to match one of several GPU presence labels (NVIDIA GPU Operator or Node Feature Discovery). GPU and ComputeDomain plugin containers run as privileged by default. An init container prepares plugin directories before the main containers start. Additional `kubeletPlugin.*` values set per-container environment variables, resource limits, and scheduling constraints.
+
+If the host installs `nvidia-smi` and NVML under different roots, mount each host directory into a location searched under the driver root. The validation init container searches for `nvidia-smi` under `/driver-root/bin` and other standard bin directories, and for `libnvidia-ml.so.1` under standard library directories. The GPU and ComputeDomain plugin containers use `/driver-root` to load NVML.
+
+If either file is a symlink, its target must also be visible at the same absolute path in every container that uses it. The example below maps the NixOS system-profile `bin` directory and graphics library directory into the driver root, and makes `/nix/store` available for their symlink targets. It uses `nvidiaDriverRoot: /run/nvidia-dra-driver`.
+
+```yaml
+nvidiaDriverRoot: /run/nvidia-dra-driver
+kubeletPlugin:
+  extraVolumes:
+  - name: nvidia-bin
+    hostPath:
+      path: /run/current-system/sw/bin
+      type: Directory
+  - name: nvidia-libraries
+    hostPath:
+      path: /run/opengl-driver/lib
+      type: Directory
+  - name: nix-store
+    hostPath:
+      path: /nix/store
+      type: Directory
+  containers:
+    init:
+      extraVolumeMounts:
+      - name: nvidia-bin
+        mountPath: /driver-root-parent/nvidia-dra-driver/bin
+        readOnly: true
+      - name: nvidia-libraries
+        mountPath: /driver-root-parent/nvidia-dra-driver/lib64
+        readOnly: true
+      - name: nix-store
+        mountPath: /nix/store
+        readOnly: true
+    computeDomains:
+      extraVolumeMounts:
+      - name: nvidia-libraries
+        mountPath: /driver-root/lib64
+        readOnly: true
+      - name: nix-store
+        mountPath: /nix/store
+        readOnly: true
+    gpus:
+      extraVolumeMounts:
+      - name: nvidia-libraries
+        mountPath: /driver-root/lib64
+        readOnly: true
+      - name: nix-store
+        mountPath: /nix/store
+        readOnly: true
+```
+
+Mount the library and its symlink target into each plugin container that loads NVML. The Nix store mount is needed in the init container for the executable and its interpreter, and in plugin containers for symlinked driver libraries.
 
 ## Service accounts
 

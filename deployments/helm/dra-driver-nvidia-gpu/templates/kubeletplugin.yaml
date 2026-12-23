@@ -87,6 +87,9 @@ spec:
           # propagation will see it.").
           mountPropagation: HostToContainer
           {{- end }}
+        {{- with .Values.kubeletPlugin.containers.init.extraVolumeMounts }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
       containers:
       {{- if .Values.resources.computeDomains.enabled }}
       - name: compute-domains
@@ -212,6 +215,9 @@ spec:
         - name: alt-proc-devices
           mountPath: /alt-proc-devices
           readOnly: true
+        {{- end }}
+        {{- with .Values.kubeletPlugin.containers.computeDomains.extraVolumeMounts }}
+        {{- toYaml . | nindent 8 }}
         {{- end }}
       {{- end }}
       {{- if .Values.resources.gpus.enabled }}
@@ -358,6 +364,9 @@ spec:
           mountPath: /proc/
           mountPropagation: Bidirectional
         {{- end }}
+        {{- with .Values.kubeletPlugin.containers.gpus.extraVolumeMounts }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
       {{- end }}
       volumes:
       - name: plugins-registry
@@ -413,6 +422,9 @@ spec:
         hostPath:
           path: /proc/
           type: Directory
+      {{- end }}
+      {{- with .Values.kubeletPlugin.extraVolumes }}
+      {{- toYaml . | nindent 6 }}
       {{- end }}
       {{- with .Values.kubeletPlugin.nodeSelector }}
       nodeSelector:
