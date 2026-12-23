@@ -185,7 +185,7 @@ Deployed as a DaemonSet on GPU nodes when either resource plugin is enabled.
 
 The DaemonSet tolerates `nvidia.com/gpu` taints (`NoSchedule`) and requires nodes to match one of several GPU presence labels (NVIDIA GPU Operator or Node Feature Discovery). GPU and ComputeDomain plugin containers run as privileged by default. An init container prepares plugin directories before the main containers start. Additional `kubeletPlugin.*` values set per-container environment variables, resource limits, and scheduling constraints.
 
-If the host installs `nvidia-smi` and NVML under different roots, mount each host directory into a location searched under the driver root. The validation init container searches for `nvidia-smi` under `/driver-root/bin` and other standard bin directories, and for `libnvidia-ml.so.1` under standard library directories. The GPU and ComputeDomain plugin containers use `/driver-root` to load NVML.
+If the host installs `nvidia-smi` and NVML under different roots, mount each host directory into a location searched under the driver root. The validation init container searches for `nvidia-smi` under `/driver-root/bin` and other standard bin directories, and for `libnvidia-ml.so.1` under standard library directories. The GPU and ComputeDomain plugin containers use `/driver-root` to load NVML. The GPU plugin container also needs `nvidia-smi` under `/driver-root/bin` at startup, separately from the init container's validation mount.
 
 If either file is a symlink, its target must also be visible at the same absolute path in every container that uses it. The example below maps the NixOS system-profile `bin` directory and graphics library directory into the driver root, and makes `/nix/store` available for their symlink targets. It uses `nvidiaDriverRoot: /run/nvidia-dra-driver`.
 
@@ -227,6 +227,9 @@ kubeletPlugin:
         readOnly: true
     gpus:
       extraVolumeMounts:
+      - name: nvidia-bin
+        mountPath: /driver-root/bin
+        readOnly: true
       - name: nvidia-libraries
         mountPath: /driver-root/lib64
         readOnly: true
