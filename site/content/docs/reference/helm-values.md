@@ -192,7 +192,7 @@ The GPU and ComputeDomain containers mount `nvidiaDriverRoot` at `/driver-root` 
 For example, a host mount at `/run/nvidia-dra-driver/lib64` with `nvidiaDriverRoot: /run/nvidia-dra-driver` appears at `/driver-root/lib64` in the plugin containers and `/driver-root-parent/nvidia-dra-driver/lib64` in the init container.
 You do not need an `extraVolumes` or `extraVolumeMounts` entry for that same host bind mount.
 
-If either file is a symlink, its target must also be visible at the same absolute path in every container that uses it. The example below maps the NixOS system-profile `bin` directory and graphics library directory into the driver root, and makes `/nix/store` available for their symlink targets. It uses `nvidiaDriverRoot: /run/nvidia-dra-driver`.
+If either file is a symlink, its target must also be visible at the same absolute path in every container that uses it. The example below mounts the NixOS system-profile `bin` directory and `/nix/store` into the containers. It assumes that the host bind-mounts the graphics library directory at `/run/nvidia-dra-driver/lib64`, beneath `nvidiaDriverRoot`.
 
 ```yaml
 nvidiaDriverRoot: /run/nvidia-dra-driver
@@ -201,10 +201,6 @@ kubeletPlugin:
   - name: nvidia-bin
     hostPath:
       path: /run/current-system/sw/bin
-      type: Directory
-  - name: nvidia-libraries
-    hostPath:
-      path: /run/opengl-driver/lib
       type: Directory
   - name: nix-store
     hostPath:
@@ -216,17 +212,11 @@ kubeletPlugin:
       - name: nvidia-bin
         mountPath: /driver-root-parent/nvidia-dra-driver/bin
         readOnly: true
-      - name: nvidia-libraries
-        mountPath: /driver-root-parent/nvidia-dra-driver/lib64
-        readOnly: true
       - name: nix-store
         mountPath: /nix/store
         readOnly: true
     computeDomains:
       extraVolumeMounts:
-      - name: nvidia-libraries
-        mountPath: /driver-root/lib64
-        readOnly: true
       - name: nix-store
         mountPath: /nix/store
         readOnly: true
@@ -234,9 +224,6 @@ kubeletPlugin:
       extraVolumeMounts:
       - name: nvidia-bin
         mountPath: /driver-root/bin
-        readOnly: true
-      - name: nvidia-libraries
-        mountPath: /driver-root/lib64
         readOnly: true
       - name: nix-store
         mountPath: /nix/store
