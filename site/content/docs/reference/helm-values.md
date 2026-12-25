@@ -187,6 +187,12 @@ The DaemonSet tolerates `nvidia.com/gpu` taints (`NoSchedule`) and requires node
 
 If the host installs `nvidia-smi` and NVML under different roots, mount each host directory into a location searched under the driver root. The validation init container searches for `nvidia-smi` under `/driver-root/bin` and other standard bin directories, and for `libnvidia-ml.so.1` under standard library directories. The GPU and ComputeDomain plugin containers use `/driver-root` to load NVML. The GPU plugin container also needs `nvidia-smi` under `/driver-root/bin` at startup, separately from the init container's validation mount.
 
+For a non-root `nvidiaDriverRoot`, host bind mounts beneath that path are propagated into the init, GPU, and ComputeDomain containers.
+The GPU and ComputeDomain containers mount `nvidiaDriverRoot` at `/driver-root` with `HostToContainer` propagation, and the init container mounts its parent at `/driver-root-parent` with the same propagation.
+For example, a host mount at `/run/nvidia-dra-driver/lib64` with `nvidiaDriverRoot: /run/nvidia-dra-driver` appears at `/driver-root/lib64` in the plugin containers and `/driver-root-parent/nvidia-dra-driver/lib64` in the init container.
+You do not need an `extraVolumes` or `extraVolumeMounts` entry for that same host bind mount.
+
+
 If either file is a symlink, its target must also be visible at the same absolute path in every container that uses it. The example below maps the NixOS system-profile `bin` directory and graphics library directory into the driver root, and makes `/nix/store` available for their symlink targets. It uses `nvidiaDriverRoot: /run/nvidia-dra-driver`.
 
 ```yaml
